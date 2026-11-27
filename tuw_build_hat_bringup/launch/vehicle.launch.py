@@ -43,8 +43,8 @@ def generate_launch_description():
 
     model_arg = DeclareLaunchArgument(
         'model',
-        default_value='lego_diffdrive',
-        description=f'robot model folder in {pkg_prefix}_description/models (options: lego_diffdrive, lego_gripper)')
+        default_value='diffdrive',
+        description=f'robot model folder in {pkg_prefix}_description/models (options: diffdrive, diffdrive_with_gripper)')
 
     def setup_switch(context):
         setup = context.launch_configurations['setup']
@@ -138,7 +138,7 @@ def generate_launch_description():
         launch_descriptions.add_action(diff_drive_controller_spawner)
         launch_descriptions.add_action(joint_state_broadcaster_spawner)
 
-        if model == 'lego_gripper':
+        if model == 'diffdrive_with_gripper':
             # gripper command: /gripper_controller/commands (std_msgs/Float64MultiArray, [opening] in rad, 0 = open, 0.8 = closed)
             gripper_controller_spawner = Node(
                 package="controller_manager",

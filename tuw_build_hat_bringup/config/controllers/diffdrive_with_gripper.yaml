@@ -10,7 +10,7 @@
     update_rate: 20
     # ros2_control would deactivate the gripper_controller as soon as the measured gripper position
     # leaves the command range (a position loop overshoots a little). The real hardware interface
-    # (Gripper) clamps the gripper command to its min/max itself, gazebo limits the joint physically.
+    # (DiffDriveWithGripper) clamps the gripper command to its min/max itself, gazebo limits the joint physically.
     enforce_command_limits: false
 
     joint_state_broadcaster:

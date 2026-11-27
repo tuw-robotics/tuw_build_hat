@@ -58,13 +58,13 @@ target_link_libraries(
 )
 
 add_library(
-  gripper
+  diffdrive_with_gripper
   SHARED
-  src/tuw_build_hat_hardware_interface/gripper.cpp
+  src/tuw_build_hat_hardware_interface/diffdrive_with_gripper.cpp
 )
 
 target_link_libraries(
-  gripper PUBLIC
+  diffdrive_with_gripper PUBLIC
   rclcpp::rclcpp
   rclcpp_lifecycle::rclcpp_lifecycle
   hardware_interface::hardware_interface
@@ -76,7 +76,7 @@ target_link_libraries(
 pluginlib_export_plugin_description_file(hardware_interface tuw_build_hat_hardware_interface.xml)
 
 install(
-  TARGETS demo diffdrive gripper
+  TARGETS demo diffdrive diffdrive_with_gripper
   DESTINATION lib
 )
 
@@ -87,7 +87,7 @@ install(
 
 ament_export_libraries(
   diffdrive
-  gripper
+  diffdrive_with_gripper
 )
 
 ament_export_dependencies(

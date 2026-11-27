@@ -8,9 +8,9 @@
                </description>
         </class>
     </library>
-    <library path="gripper">
-        <class name="tuw_build_hat_hardware_interface/Gripper"
-               type="tuw_build_hat_hardware_interface::Gripper"
+    <library path="diffdrive_with_gripper">
+        <class name="tuw_build_hat_hardware_interface/DiffDriveWithGripper"
+               type="tuw_build_hat_hardware_interface::DiffDriveWithGripper"
                base_class_type="hardware_interface::SystemInterface">
                <description>
                 Hardware interface for a Build HAT with a gripper

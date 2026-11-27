@@ -2,7 +2,7 @@
 
 Robot description (URDF/xacro) and meshes of the LEGO differential-drive vehicle, used for simulation in Gazebo and for the real robot with a Raspberry Pi Build HAT.
 
-## models/lego_diffdrive
+## models/diffdrive
 
 `main.xacro` builds the vehicle from:
 
@@ -21,11 +21,11 @@ Both wheel joints expose a `velocity` command interface and `position` / `veloci
 * `serial_port` serial port of the Build HAT, only used with `setup:=hw`. default `/dev/ttyAMA0`
 
 ```bash
-xacro $(ros2 pkg prefix --share tuw_build_hat_description)/models/lego_diffdrive/main.xacro \
+xacro $(ros2 pkg prefix --share tuw_build_hat_description)/models/diffdrive/main.xacro \
   setup:=gz namespace:=r0 meshes_dir:=tuw_build_hat_description/meshes > /tmp/robot_description.urdf
 ```
 
-In simulation the `gz_ros2_control` plugin loads the controller configuration from `tuw_build_hat_bringup/config/controllers/lego_diffdrive.yaml`.
+In simulation the `gz_ros2_control` plugin loads the controller configuration from `tuw_build_hat_bringup/config/controllers/diffdrive.yaml`.
 
 ## meshes
 

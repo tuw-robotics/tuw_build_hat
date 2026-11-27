@@ -49,7 +49,7 @@
     <gazebo>
         <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
           <!-- ROS parameters for the controller manager given via a path to the param .yaml or directly as xml tags -->
-          <parameters>$(find tuw_build_hat_bringup)/config/controllers/lego_gripper.yaml</parameters>
+          <parameters>$(find tuw_build_hat_bringup)/config/controllers/diffdrive_with_gripper.yaml</parameters>
           <controller_manager_prefix_node_name>controller_manager</controller_manager_prefix_node_name>
         </plugin>
     </gazebo>

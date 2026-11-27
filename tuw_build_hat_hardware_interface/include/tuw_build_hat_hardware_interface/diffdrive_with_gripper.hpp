@@ -1,5 +1,5 @@
-#ifndef TUW_BUILD_HAT_HARDWARE_INTERFACE__GRIPPER_HPP
-#define TUW_BUILD_HAT_HARDWARE_INTERFACE__GRIPPER_HPP
+#ifndef TUW_BUILD_HAT_HARDWARE_INTERFACE__DIFFDRIVE_WITH_GRIPPER_HPP
+#define TUW_BUILD_HAT_HARDWARE_INTERFACE__DIFFDRIVE_WITH_GRIPPER_HPP
 
 
 #include <limits>
@@ -12,7 +12,7 @@
 
 namespace tuw_build_hat_hardware_interface {
 
-    class Gripper : public hardware_interface::SystemInterface {
+    class DiffDriveWithGripper : public hardware_interface::SystemInterface {
         public:
             // Lifecycle node override
             hardware_interface::CallbackReturn on_configure(const rclcpp_lifecycle::State &previous_state) override;
@@ -55,4 +55,4 @@ namespace tuw_build_hat_hardware_interface {
 
 
 }  // namespace tuw_build_hat_hardware_interface
-#endif // TUW_BUILD_HAT_HARDWARE_INTERFACE__GRIPPER_HPP
+#endif // TUW_BUILD_HAT_HARDWARE_INTERFACE__DIFFDRIVE_WITH_GRIPPER_HPP

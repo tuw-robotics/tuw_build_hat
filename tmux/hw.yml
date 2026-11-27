@@ -4,7 +4,7 @@
 
 # variables
 <% port = @settings["port"] || "/dev/ttyAMA0" %>
-<% model = @settings["model"] || "lego_gripper" %>
+<% model = @settings["model"] || "diffdrive_with_gripper" %>
 
 # windows
 name: build_hat

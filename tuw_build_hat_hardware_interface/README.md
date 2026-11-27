@@ -21,8 +21,8 @@ Set as `<param>` tags in the `<hardware>` block.
 * `port_diffdrive_motor_left` Build HAT port of the left motor. default `0`
 * `port_diffdrive_motor_right` Build HAT port of the right motor. default `1`
 * `diffdrive_kp`, `diffdrive_ki`, `diffdrive_kd` speed PID gains of the wheel motors. default `0.003`, `0.01`, `0.0`
-* `gripper_kp`, `gripper_ki`, `gripper_kd` position PID gains of the gripper motor (`Gripper` only, error in revolutions). default `5.0`, `0.0`, `0.1`
-* `gripper_duration` time in seconds a gripper movement takes, `0` jumps to the target (`Gripper` only). default `2.0`
+* `gripper_kp`, `gripper_ki`, `gripper_kd` position PID gains of the gripper motor (`DiffDriveWithGripper` only, error in revolutions). default `5.0`, `0.0`, `0.1`
+* `gripper_duration` time in seconds a gripper movement takes, `0` jumps to the target (`DiffDriveWithGripper` only). default `2.0`
 * `msgs_loglevel` log level of the driver messages. default `1`
 * `filename_msgs_log` file for driver messages. default empty (`std::cout`)
 * `filename_serial_log` file for the raw serial communication. default empty (`std::cout`)
@@ -50,7 +50,7 @@ Set as `<param>` tags in the `<hardware>` block.
 </ros2_control>
 ```
 
-The vehicle uses this in `tuw_build_hat_description/models/lego_diffdrive/control/ros2_hw_control.xacro`, started with `ros2 launch tuw_build_hat_bringup vehicle.launch.py setup:=hw`.
+The vehicle uses this in `tuw_build_hat_description/models/diffdrive/control/ros2_hw_control.xacro`, started with `ros2 launch tuw_build_hat_bringup vehicle.launch.py setup:=hw`.
 
 ## demo
 

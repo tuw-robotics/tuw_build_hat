@@ -1,4 +1,4 @@
-#include "tuw_build_hat_hardware_interface/gripper.hpp"
+#include "tuw_build_hat_hardware_interface/diffdrive_with_gripper.hpp"
 #include <ament_index_cpp/get_package_share_path.hpp>
 #include <algorithm>
 #include <cmath>
@@ -8,7 +8,7 @@ namespace tuw_build_hat_hardware_interface {
 static constexpr char FIRMWARE_FILENAME[] = "firmware.bin";
 static constexpr char SIGNATURE_FILENAME[] = "signature.bin";
 
-hardware_interface::CallbackReturn Gripper::on_init(const hardware_interface::HardwareComponentInterfaceParams &params) {
+hardware_interface::CallbackReturn DiffDriveWithGripper::on_init(const hardware_interface::HardwareComponentInterfaceParams &params) {
     if (hardware_interface::SystemInterface::on_init(params) != hardware_interface::CallbackReturn::SUCCESS) {
         return hardware_interface::CallbackReturn::ERROR;
     }
@@ -32,7 +32,7 @@ hardware_interface::CallbackReturn Gripper::on_init(const hardware_interface::Ha
     
     std::string gripper_right_joint = params.hardware_info.joints[2].name;
     // limits of the gripper command, from <param name="min"/"max"> of its command interface
-    // (clamped in write(), ros2_control's enforce_command_limits is off, see lego_gripper.yaml)
+    // (clamped in write(), ros2_control's enforce_command_limits is off, see diffdrive_with_gripper.yaml)
     const auto &gripper_command_interface = params.hardware_info.joints[2].command_interfaces.at(0);
     gripper_command_min_ = std::stod(gripper_command_interface.min);
     gripper_command_max_ = std::stod(gripper_command_interface.max);
@@ -152,14 +152,14 @@ hardware_interface::CallbackReturn Gripper::on_init(const hardware_interface::Ha
     return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-hardware_interface::CallbackReturn Gripper::on_configure(const rclcpp_lifecycle::State & /*previous_state*/) {
+hardware_interface::CallbackReturn DiffDriveWithGripper::on_configure(const rclcpp_lifecycle::State & /*previous_state*/) {
     if (build_hat_->init() != tuw_build_hat_driver::BuildHat::SUCCESS) {
         return hardware_interface::CallbackReturn::ERROR;
     }
     return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-hardware_interface::CallbackReturn Gripper::on_activate(const rclcpp_lifecycle::State & /*previous_state*/) {
+hardware_interface::CallbackReturn DiffDriveWithGripper::on_activate(const rclcpp_lifecycle::State & /*previous_state*/) {
 
     set_state(shm_diffdrive_velocity_left_, 0.);
     set_state(shm_diffdrive_velocity_right_, 0.);
@@ -172,7 +172,7 @@ hardware_interface::CallbackReturn Gripper::on_activate(const rclcpp_lifecycle::
     return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-hardware_interface::CallbackReturn Gripper::on_deactivate(const rclcpp_lifecycle::State & /*previous_state*/) {
+hardware_interface::CallbackReturn DiffDriveWithGripper::on_deactivate(const rclcpp_lifecycle::State & /*previous_state*/) {
 
     if (build_hat_->deactivate() != tuw_build_hat_driver::BuildHat::SUCCESS) {
         return hardware_interface::CallbackReturn::ERROR;
@@ -180,7 +180,7 @@ hardware_interface::CallbackReturn Gripper::on_deactivate(const rclcpp_lifecycle
     return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-hardware_interface::return_type Gripper::read(const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
+hardware_interface::return_type DiffDriveWithGripper::read(const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
     set_state(shm_diffdrive_velocity_left_, -motor_diffdrive_left_->get_velocity_radian_per_sec());
     set_state(shm_diffdrive_velocity_right_, motor_diffdrive_right_->get_velocity_radian_per_sec());
     set_state(shm_diffdrive_position_left_, -motor_diffdrive_left_->get_position_cumulative_radian());
@@ -193,7 +193,7 @@ hardware_interface::return_type Gripper::read(const rclcpp::Time & /*time*/, con
     return hardware_interface::return_type::OK;
 }
 
-hardware_interface::return_type Gripper::write(const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
+hardware_interface::return_type DiffDriveWithGripper::write(const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
     
     motor_diffdrive_left_->set_target_radian_per_sec(-get_command(shm_diffdrive_velocity_left_), parameters_diffdrive_);
     motor_diffdrive_right_->set_target_radian_per_sec(get_command(shm_diffdrive_velocity_right_), parameters_diffdrive_);
@@ -215,4 +215,4 @@ hardware_interface::return_type Gripper::write(const rclcpp::Time & /*time*/, co
 
 #include "pluginlib/class_list_macros.hpp"
 
-PLUGINLIB_EXPORT_CLASS(tuw_build_hat_hardware_interface::Gripper, hardware_interface::SystemInterface)
+PLUGINLIB_EXPORT_CLASS(tuw_build_hat_hardware_interface::DiffDriveWithGripper, hardware_interface::SystemInterface)

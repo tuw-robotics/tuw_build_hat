@@ -4,7 +4,7 @@
 
 # variables
 <% world = @settings["world"] || "empty" %>
-<% model = @settings["model"] || "lego_gripper" %>
+<% model = @settings["model"] || "diffdrive_with_gripper" %>
 
 # windows
 name: build_hat
