@@ -48,7 +48,7 @@ namespace tuw_build_hat_hardware_interface {
             double gripper_command_last_ = std::numeric_limits<double>::quiet_NaN(); ///< gripper target last sent to the motor [rad], NaN = none yet
             double gripper_command_min_ = 0.0; ///< lower limit of the gripper command [rad], min of its command interface
             double gripper_command_max_ = 0.0; ///< upper limit of the gripper command [rad], max of its command interface
-            double gripper_command_scale_ = 0.0; ///< scale of the target value and target anngle on the hardware
+            double gripper_command_scale_ = 1.0; ///< motor angle = scale * gripper joint angle (gear ratio between motor and gripper arms)
             int msgs_loglevel_;
 
     };
