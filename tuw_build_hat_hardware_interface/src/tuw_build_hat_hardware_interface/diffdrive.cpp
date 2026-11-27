@@ -82,7 +82,25 @@ hardware_interface::CallbackReturn DiffDrive::on_init(const hardware_interface::
     if (info_.hardware_parameters.count("diffdrive_kd")) {
         parameters_diffdrive_.kd = std::stod(info_.hardware_parameters["diffdrive_kd"]);
     }
-    RCLCPP_INFO(get_logger(), "PID Parameters are: %4.3lf, %4.3lf, %4.3lf", parameters_diffdrive_.kp, parameters_diffdrive_.ki, parameters_diffdrive_.kd);
+    if (info_.hardware_parameters.count("diffdrive_disable_pid_on_zero")) {
+        // true/1: a zero speed command stops the wheel motors' control loop instead of regulating to 0
+        const std::string &value = info_.hardware_parameters["diffdrive_disable_pid_on_zero"];
+        parameters_diffdrive_.disable_pid_on_zero = (value == "true" || value == "True" || value == "1");
+    }
+    // deadzone in percent, pwmparams of the PWM driver (see tuw_build_hat_driver::Motor::Parameters)
+    if (info_.hardware_parameters.count("diffdrive_deadzone")) {
+        parameters_diffdrive_.deadzone = std::stod(info_.hardware_parameters["diffdrive_deadzone"]);
+    }
+    if (info_.hardware_parameters.count("diffdrive_pwmthresh")) {
+        parameters_diffdrive_.pwmthresh = std::stod(info_.hardware_parameters["diffdrive_pwmthresh"]);
+    }
+    if (info_.hardware_parameters.count("diffdrive_minpwm")) {
+        parameters_diffdrive_.minpwm = std::stod(info_.hardware_parameters["diffdrive_minpwm"]);
+    }
+    RCLCPP_INFO(get_logger(), "Diffdrive deadzone: %4.3lf, pwmthresh: %4.3lf, minpwm: %4.3lf",
+                parameters_diffdrive_.deadzone, parameters_diffdrive_.pwmthresh, parameters_diffdrive_.minpwm);
+    RCLCPP_INFO(get_logger(), "PID Parameters are: %4.3lf, %4.3lf, %4.3lf, disable pid on zero: %s", parameters_diffdrive_.kp,
+                parameters_diffdrive_.ki, parameters_diffdrive_.kd, parameters_diffdrive_.disable_pid_on_zero ? "true" : "false");
 
 
     filename_firmware_ = (std::filesystem::path(firmware_directory) / FIRMWARE_FILENAME).string();

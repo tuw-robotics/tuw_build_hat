@@ -108,7 +108,25 @@ hardware_interface::CallbackReturn DiffDriveWithGripper::on_init(const hardware_
     if (info_.hardware_parameters.count("diffdrive_kd")) {
         parameters_diffdrive_.kd = std::stod(info_.hardware_parameters["diffdrive_kd"]);
     }
-    RCLCPP_INFO(get_logger(), "PID Parameters are: %4.3lf, %4.3lf, %4.3lf", parameters_diffdrive_.kp, parameters_diffdrive_.ki, parameters_diffdrive_.kd);
+    if (info_.hardware_parameters.count("diffdrive_disable_pid_on_zero")) {
+        // true/1: a zero speed command stops the wheel motors' control loop instead of regulating to 0
+        const std::string &value = info_.hardware_parameters["diffdrive_disable_pid_on_zero"];
+        parameters_diffdrive_.disable_pid_on_zero = (value == "true" || value == "True" || value == "1");
+    }
+    // deadzone in percent, pwmparams of the PWM driver (see tuw_build_hat_driver::Motor::Parameters)
+    if (info_.hardware_parameters.count("diffdrive_deadzone")) {
+        parameters_diffdrive_.deadzone = std::stod(info_.hardware_parameters["diffdrive_deadzone"]);
+    }
+    if (info_.hardware_parameters.count("diffdrive_pwmthresh")) {
+        parameters_diffdrive_.pwmthresh = std::stod(info_.hardware_parameters["diffdrive_pwmthresh"]);
+    }
+    if (info_.hardware_parameters.count("diffdrive_minpwm")) {
+        parameters_diffdrive_.minpwm = std::stod(info_.hardware_parameters["diffdrive_minpwm"]);
+    }
+    RCLCPP_INFO(get_logger(), "Diffdrive deadzone: %4.3lf, pwmthresh: %4.3lf, minpwm: %4.3lf",
+                parameters_diffdrive_.deadzone, parameters_diffdrive_.pwmthresh, parameters_diffdrive_.minpwm);
+    RCLCPP_INFO(get_logger(), "PID Parameters are: %4.3lf, %4.3lf, %4.3lf, disable pid on zero: %s", parameters_diffdrive_.kp,
+                parameters_diffdrive_.ki, parameters_diffdrive_.kd, parameters_diffdrive_.disable_pid_on_zero ? "true" : "false");
 
     // defaults for the gripper (position control): kp, ki, kd (error in revolutions),
     // duration of a movement in seconds, deadzone in revolutions (0.005 rev ~ 2 deg)
@@ -128,6 +146,18 @@ hardware_interface::CallbackReturn DiffDriveWithGripper::on_init(const hardware_
     if (info_.hardware_parameters.count("gripper_command_scale")) {
         gripper_command_scale_ = std::stod(info_.hardware_parameters["gripper_command_scale"]);
     }
+    // deadzone in revolutions, pwmparams of the PWM driver (see tuw_build_hat_driver::Motor::Parameters)
+    if (info_.hardware_parameters.count("gripper_deadzone")) {
+        parameters_gripper_.deadzone = std::stod(info_.hardware_parameters["gripper_deadzone"]);
+    }
+    if (info_.hardware_parameters.count("gripper_pwmthresh")) {
+        parameters_gripper_.pwmthresh = std::stod(info_.hardware_parameters["gripper_pwmthresh"]);
+    }
+    if (info_.hardware_parameters.count("gripper_minpwm")) {
+        parameters_gripper_.minpwm = std::stod(info_.hardware_parameters["gripper_minpwm"]);
+    }
+    RCLCPP_INFO(get_logger(), "Gripper deadzone: %4.3lf, pwmthresh: %4.3lf, minpwm: %4.3lf",
+                parameters_gripper_.deadzone, parameters_gripper_.pwmthresh, parameters_gripper_.minpwm);
     RCLCPP_INFO(get_logger(), "Gripper PID Parameters are: %4.3lf, %4.3lf, %4.3lf, duration: %4.3lf s, command scale: %4.3lf",
                 parameters_gripper_.kp, parameters_gripper_.ki, parameters_gripper_.kd, parameters_gripper_.duration,
                 gripper_command_scale_);

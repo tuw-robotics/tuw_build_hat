@@ -23,7 +23,7 @@ void Motor::init() {
     cmd_ += std::format("selrate {}; ", selrate_); // updates rate
     cmd_ += std::format("\r");
 
-    serial_serach_str_ = "P" + std::to_string(port_) + "C0";
+    serial_search_str_ = "P" + std::to_string(port_) + "C0";
     cumulative_deg_offset_ = std::numeric_limits<long>::max();
     parameters_.mode = PidMode::NONE;
 }
@@ -60,16 +60,11 @@ void Motor::queue_pid_config() {
         return;                      // no controller to arm
     }
 
-    // pwmparams configure parameters for PWM driver, same values for all modes.
+    // pwmparams configure the PWM driver, values from parameters_ (see Motor::Parameters).
     // Note: "bias" from the 2021 protocol PDF seems to be unsupported by this firmware (a line
     // with "bias" answered "Error" and its "pid" had no effect), pwmparams' minpwm replaces it.
-    double pwmthresh = 0.65; // threshold for slow/fast PWM switchover (default 0)
-    // A nonzero minpwm floors every small correction, which makes the speed loop limit-cycle
-    // instead of settling; the integrator breaks stiction on its own, so no floor is needed.
-    double minpwm = 0.0;     // minimum PWM driver input value (default 0)
-
     cmd_ += std::format("port {}; ", port_);
-    cmd_ += std::format("pwmparams {} {}; ", pwmthresh, minpwm);
+    cmd_ += std::format("pwmparams {} {}; ", parameters_.pwmthresh, parameters_.minpwm);
     cmd_ += std::format("pid {} {} {} {} {} {} {} {} {} {} {}; ", pvport, pvmode, pvoffset, pvformat, pvscale, pvunwrap,
                         parameters_.kp, parameters_.ki, parameters_.kd, windup, parameters_.deadzone);
     cmd_ += std::format("\r");
@@ -81,9 +76,10 @@ void Motor::set_target_radian_per_sec(double speed, const Parameters &parameters
 
     int percent = Device::convert_speed_to_percent(speed_target_, MAX_RAD_PER_SEC);
 
-    // Zero speed: stop the control loop instead of regulating to 0%, which makes the motor
-    // jitter at standstill. Direct PWM with 0 output, sent only once while stopped.
-    if (percent == 0) {
+    // Zero speed with disable_pid_on_zero: stop the control loop instead of regulating to 0%, which makes
+    // the motor jitter at standstill. Direct PWM with 0 output, sent only once while stopped.
+    // Without disable_pid_on_zero the speed controller below regulates to 0%.
+    if (percent == 0 && parameters.disable_pid_on_zero) {
         if (parameters_.mode != PidMode::STOPPED) {
             cmd_ += std::format("port {}; ", port_);
             cmd_ += std::format("pwm; set 0; ");
@@ -149,7 +145,7 @@ void Motor::deactivate() {
 
 bool Motor::is_feedback(const std::string &line) const {
 
-    if (line.find(serial_serach_str_) != std::string_view::npos) {
+    if (line.find(serial_search_str_) != std::string_view::npos) {
         return true;
     }
     return false;

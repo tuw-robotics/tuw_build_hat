@@ -21,8 +21,13 @@ Set as `<param>` tags in the `<hardware>` block.
 * `port_diffdrive_motor_left` Build HAT port of the left motor. default `0`
 * `port_diffdrive_motor_right` Build HAT port of the right motor. default `1`
 * `diffdrive_kp`, `diffdrive_ki`, `diffdrive_kd` speed PID gains of the wheel motors. default `0.003`, `0.01`, `0.0`
+* `diffdrive_disable_pid_on_zero` `true`: a zero speed command stops the control loop of the wheel motors instead of regulating to zero speed (no jitter at standstill), `false`: keeps regulating. default `true`
+* `diffdrive_deadzone` deadzone of the wheel speed controllers in percent. default `2.0`
+* `diffdrive_pwmthresh`, `diffdrive_minpwm` `pwmparams` of the wheel motors (threshold for the slow/fast PWM switchover, minimum PWM). default `0.65`, `0.0`
 * `gripper_kp`, `gripper_ki`, `gripper_kd` position PID gains of the gripper motor (`DiffDriveWithGripper` only, error in revolutions). default `5.0`, `0.0`, `0.1`
 * `gripper_duration` time in seconds a gripper movement takes, `0` jumps to the target (`DiffDriveWithGripper` only). default `2.0`
+* `gripper_deadzone` deadzone of the gripper position controller in revolutions (`DiffDriveWithGripper` only). default `0.005`
+* `gripper_pwmthresh`, `gripper_minpwm` `pwmparams` of the gripper motor (`DiffDriveWithGripper` only). default `0.65`, `0.0`
 * `msgs_loglevel` log level of the driver messages. default `1`
 * `filename_msgs_log` file for driver messages. default empty (`std::cout`)
 * `filename_serial_log` file for the raw serial communication. default empty (`std::cout`)

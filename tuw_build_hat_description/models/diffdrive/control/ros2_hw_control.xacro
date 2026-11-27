@@ -15,6 +15,13 @@
             <param name="diffdrive_kp">0.003</param>
             <param name="diffdrive_ki">0.01</param>
             <param name="diffdrive_kd">0.0</param>
+            <!-- true: a zero speed command stops the wheel motors' control loop (no jitter at standstill),
+                 false: the speed controller keeps regulating to zero speed (holds the wheels) -->
+            <param name="diffdrive_disable_pid_on_zero">true</param>
+            <!-- wheel motors: deadzone in percent, pwmparams of the PWM driver (threshold slow/fast PWM, minimum PWM) -->
+            <param name="diffdrive_deadzone">2.0</param>
+            <param name="diffdrive_pwmthresh">0.65</param>
+            <param name="diffdrive_minpwm">0.0</param>
         </hardware>
         <joint name="right_motor_wheel_joint">
             <command_interface name="velocity" />

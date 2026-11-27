@@ -6,13 +6,14 @@
 namespace tuw_build_hat_driver {
 
 /**
- * @brief Device implementation for a Build HAT motor port, driven in closed-loop speed mode.
+ * @brief Device implementation for a Build HAT motor port, driven in closed-loop speed or position mode.
  *
  * A Motor is set up in "combi" mode 0, streaming speed, cumulative position and absolute
- * position feedback for its port every selrate() milliseconds. set_target_radian_per_sec()
- * drives the port with the Build HAT firmware's onboard PID speed controller, and decode()
- * parses the resulting feedback lines back into rad/s and radians so they can be read back
- * with get_velocity_radian_per_sec() / get_position_radian().
+ * position feedback for its port every selrate() milliseconds. set_target_radian_per_sec() and
+ * set_target_radian_position() drive the port with the Build HAT firmware's onboard PID speed or
+ * position controller, and decode() parses the resulting feedback lines back into rad/s and
+ * radians so they can be read back with get_velocity_radian_per_sec(),
+ * get_position_cumulative_radian() and get_position_absolute_radian().
  */
 class Motor : public Device {
   public:
@@ -21,7 +22,7 @@ class Motor : public Device {
      */
     enum class PidMode {
       NONE,     ///< no "pid" sent yet, or the loop was stopped (init(), deactivate())
-      STOPPED,  ///< direct PWM with 0 output, set by set_target_radian_per_sec() for a zero speed
+      STOPPED,  ///< direct PWM with 0 output, set by set_target_radian_per_sec() for a zero speed if disable_pid_on_zero is set
       SPEED,    ///< speed controller, armed by queue_pid_config()
       POSITION  ///< position controller, armed by queue_pid_config()
     };
@@ -32,27 +33,46 @@ class Motor : public Device {
     class Parameters {
      public:
       Parameters()
-        : kp(0.0), ki(0.0), kd(0.0), duration(0.0), deadzone(0.0), mode(PidMode::NONE){
+        : kp(0.0), ki(0.0), kd(0.0), duration(0.0), deadzone(0.0),
+          pwmthresh(PWMTHRESH_DEFAULT), minpwm(MINPWM_DEFAULT), disable_pid_on_zero(true), mode(PidMode::NONE){
       }
       Parameters(double kp, double ki, double kd)
-        : kp(kp), ki(ki), kd(kd), duration(0.0), deadzone(0.0), mode(PidMode::NONE){
+        : kp(kp), ki(ki), kd(kd), duration(0.0), deadzone(0.0),
+          pwmthresh(PWMTHRESH_DEFAULT), minpwm(MINPWM_DEFAULT), disable_pid_on_zero(true), mode(PidMode::NONE){
       }
       Parameters(double kp, double ki, double kd, double duration, double deadzone)
-        : kp(kp), ki(ki), kd(kd), duration(duration), deadzone(deadzone), mode(PidMode::NONE){
+        : kp(kp), ki(ki), kd(kd), duration(duration), deadzone(deadzone),
+          pwmthresh(PWMTHRESH_DEFAULT), minpwm(MINPWM_DEFAULT), disable_pid_on_zero(true), mode(PidMode::NONE){
       }
+      Parameters(double kp, double ki, double kd, double duration, double deadzone, double pwmthresh, double minpwm)
+        : kp(kp), ki(ki), kd(kd), duration(duration), deadzone(deadzone),
+          pwmthresh(pwmthresh), minpwm(minpwm), disable_pid_on_zero(true), mode(PidMode::NONE){
+      }
+      static constexpr double PWMTHRESH_DEFAULT = 0.65; ///< default of pwmthresh
+      static constexpr double MINPWM_DEFAULT = 0.0;     ///< default of minpwm
+
       double kp, ki, kd;   ///< proportional, integral and derivative gain (time base 1 s)
       double duration;     ///< time in seconds a movement should take, 0 (or negative) = not used, see use_duration()
       double deadzone;     ///< error band where the controller does not react, in the unit of the
                            ///< controlled value (speed: percent, position: revolutions)
+      double pwmthresh;    ///< "pwmparams": threshold for the slow/fast PWM switchover (firmware default 0)
+      double minpwm;       ///< "pwmparams": minimum PWM driver input value (firmware default 0); a nonzero
+                           ///< value floors every small correction, which makes the speed loop limit-cycle
+                           ///< instead of settling; the integrator breaks stiction on its own
+      bool disable_pid_on_zero; ///< speed control only: if true, a speed of 0% stops the control loop
+                                ///< (PidMode::STOPPED, direct PWM with 0 output) instead of regulating
+                                ///< to zero speed, which avoids jitter at standstill (default: true)
       PidMode mode;        ///< controller the gains are meant for / currently armed with
 
       /**
-       * @brief Check whether the PID settings (kp, ki, kd, deadzone) differ from those of another set.
+       * @brief Check whether the controller settings (kp, ki, kd, deadzone, pwmthresh, minpwm) differ
+       *        from those of another set, i.e. whether "pwmparams" + "pid" have to be sent again.
        * @param other parameters to compare with
-       * @return true if any of kp, ki, kd or deadzone differs
+       * @return true if any of kp, ki, kd, deadzone, pwmthresh or minpwm differs
        */
       bool gains_differ(const Parameters &other) const {
-        return kp != other.kp || ki != other.ki || kd != other.kd || deadzone != other.deadzone;
+        return kp != other.kp || ki != other.ki || kd != other.kd || deadzone != other.deadzone ||
+               pwmthresh != other.pwmthresh || minpwm != other.minpwm;
       }
 
       /**
@@ -92,15 +112,16 @@ class Motor : public Device {
      * Converts speed into a -100..100% setpoint (relative to MAX_RAD_PER_SEC) and appends a
      * "set" command to the pending command buffer; call BuildHat::commit() to actually send it
      * to the Build HAT. The "pwmparams" + "pid" configuration is only appended when the mode or
-     * the gains differ from the ones currently armed on the port.
+     * the controller settings differ from the ones currently armed on the port.
      *
-     * A speed that rounds to 0% stops the control loop instead of regulating to zero speed:
-     * the port is switched to direct PWM with 0 output ("pwm; set 0"), which avoids the motor
-     * jittering at standstill. This is sent only once; the next non-zero speed re-arms the PID.
+     * If parameters.disable_pid_on_zero is set (default), a speed that rounds to 0% stops the
+     * control loop instead of regulating to zero speed: the port is switched to direct PWM with
+     * 0 output ("pwm; set 0"), which avoids the motor jittering at standstill. This is sent only
+     * once; the next non-zero speed re-arms the PID.
      *
      * @param speed target speed in radians per second (positive/negative for direction)
-     * @param parameters gains kp, ki, kd of the onboard speed controller (time base 1 s) and its
-     *        deadzone in percent; duration is not used
+     * @param parameters gains kp, ki, kd of the onboard speed controller (time base 1 s), its
+     *        deadzone in percent, pwmthresh, minpwm and disable_pid_on_zero; duration is not used
      */
     void set_target_radian_per_sec(double speed, const Parameters &parameters = Parameters(0.003, 0.01, 0.0, 0.0, 2.0));
 
@@ -112,13 +133,13 @@ class Motor : public Device {
      * seconds ("set ramp"), which avoids the overshoot of a setpoint step. The ramp starts at the
      * last target if the position controller is already armed, otherwise at the measured absolute
      * position. The "pwmparams" + "pid" configuration is only appended when the controller mode
-     * or the gains change. Call BuildHat::commit() to actually send the commands.
+     * or the controller settings change. Call BuildHat::commit() to actually send the commands.
      *
      * @param angle target angle in radians; the controller unwraps the absolute position, so
      *        values beyond +-pi turn the motor further instead of wrapping
      * @param parameters gains kp, ki, kd of the onboard position controller (error in revolutions,
-     *        time base 1 s) and the duration in seconds the movement should take (<= 0 sets the
-     *        target directly) and the deadzone in revolutions (0.005 rev ~ 2 deg)
+     *        time base 1 s), the duration in seconds the movement should take (<= 0 sets the
+     *        target directly), the deadzone in revolutions (0.005 rev ~ 2 deg), pwmthresh and minpwm
      */
     void set_target_radian_position(double angle, const Parameters &parameters = Parameters(5.0, 0.0, 0.1, 2.0, 0.005));
     
@@ -176,14 +197,14 @@ class Motor : public Device {
     /**
      * @brief Parse a feedback line for this motor's port and update the cached speed/position.
      * @param msg one line read from the serial port
-     * @return BuildHat::DECODE_OK on success, BuildHat::DECODE_ERROR if the line could not be parsed
+     * @return BuildHat::DECODE_SUCCESS on success, BuildHat::DECODE_ERROR if the line could not be parsed
      */
     int decode(const std::string &msg) override;
 
     /**
      * @brief Check whether a line read from the serial port is feedback for this motor's port.
      * @param msg one line read from the serial port
-     * @return true if msg starts with this motor's port/combi prefix (e.g. "P0C0")
+     * @return true if msg contains this motor's port/combi prefix (e.g. "P0C0")
      */
     bool is_feedback(const std::string &msg) const override;
 
@@ -199,8 +220,8 @@ class Motor : public Device {
     double speed_current_ = 0.0;  ///< current speed, as decoded from feedback [rad/s]
     double cumulative_rad_ = 0.0; ///< cumulative (unwrapped) position, as decoded from feedback [rad]
     double absolute_rad_ = 0.0;   ///< absolute position normalized to [-pi, pi), as decoded from feedback [rad]
-    Parameters parameters_;       ///< controller mode and PID gains currently armed on the port
-    std::string serial_serach_str_; ///< "P<port>C0" prefix used by is_feedback() to recognize this motor's lines
+    Parameters parameters_;       ///< controller mode and settings currently armed on the port
+    std::string serial_search_str_; ///< "P<port>C0" prefix used by is_feedback() to recognize this motor's lines
 };
 
 } // namespace tuw_build_hat_driver
