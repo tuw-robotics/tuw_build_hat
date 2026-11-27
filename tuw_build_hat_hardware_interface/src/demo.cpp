@@ -87,10 +87,10 @@ int main(int argc, char **argv) {
     driver.add_device(motor);
     int result = driver.init();
 
-    motor->set_target_radian_per_sec(rad_per_sec, 0.003, 0.01, 0.00);
+    motor->set_target_radian_per_sec(rad_per_sec, tuw_build_hat_driver::Motor::Parameters(0.003, 0.01, 0.00, 0.0, 2.0));
     driver.commit();
     std::this_thread::sleep_for(std::chrono::seconds(time));
-    motor->set_target_radian_per_sec(-rad_per_sec, 0.003, 0.01, 0.00);
+    motor->set_target_radian_per_sec(-rad_per_sec, tuw_build_hat_driver::Motor::Parameters(0.003, 0.01, 0.00, 0.0, 2.0));
     driver.commit();
     std::this_thread::sleep_for(std::chrono::seconds(time));
     motor->set_target_radian_per_sec(0.0);

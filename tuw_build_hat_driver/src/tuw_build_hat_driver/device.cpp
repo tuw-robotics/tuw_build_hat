@@ -56,6 +56,15 @@ Device::Device(unsigned int port) : port_(port), selrate_(100) {}
         int deg = static_cast<int>(std::lround(rad * 180.0 / M_PI)) % 360;
         return deg;
     }
+
+    double Device::convert_rad_to_rev(double rad) {
+        return rad / (2.0 * M_PI);
+    }
+
+    double Device::convert_rev_to_rad(double rev) {
+        return rev * 2.0 * M_PI;
+    }
+
     int Device::normalize_deg(int deg) {
         deg = deg % 360;
         if (deg < -180) {

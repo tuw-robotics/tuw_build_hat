@@ -1,9 +1,20 @@
-<library path="tuw_build_hat_hardware_interface">
-    <class name="tuw_build_hat_hardware_interface/BuildHatHardwareInterface"
-           type="tuw_build_hat_hardware_interface::BuildHatHardwareInterface"
-           base_class_type="hardware_interface::SystemInterface">
-           <discription>
-            Hardware interface for a Build HAT with two motors
-           </discription>
-    </class>
-</library>
+<class_libraries>
+    <library path="diffdrive">
+        <class name="tuw_build_hat_hardware_interface/DiffDrive"
+               type="tuw_build_hat_hardware_interface::DiffDrive"
+               base_class_type="hardware_interface::SystemInterface">
+               <description>
+                Hardware interface for a Build HAT with two motors
+               </description>
+        </class>
+    </library>
+    <library path="gripper">
+        <class name="tuw_build_hat_hardware_interface/Gripper"
+               type="tuw_build_hat_hardware_interface::Gripper"
+               base_class_type="hardware_interface::SystemInterface">
+               <description>
+                Hardware interface for a Build HAT with a gripper
+               </description>
+        </class>
+    </library>
+</class_libraries>

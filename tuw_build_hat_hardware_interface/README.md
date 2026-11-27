@@ -2,7 +2,7 @@
 
 [ros2_control](https://control.ros.org) hardware interface for a Raspberry Pi Build HAT with two motors, based on [tuw_build_hat_driver](../tuw_build_hat_driver/README.md).
 
-Plugin: `tuw_build_hat_hardware_interface/BuildHatHardwareInterface` (`hardware_interface::SystemInterface`)
+Plugin: `tuw_build_hat_hardware_interface/DiffDrive` (`hardware_interface::SystemInterface`)
 
 ## behaviour
 
@@ -18,9 +18,11 @@ Plugin: `tuw_build_hat_hardware_interface/BuildHatHardwareInterface` (`hardware_
 Set as `<param>` tags in the `<hardware>` block.
 
 * `serial_port` serial port of the Build HAT. default `/dev/ttyUSB0`
-* `port_motor_left` Build HAT port of the left motor. default `0`
-* `port_motor_right` Build HAT port of the right motor. default `1`
-* `kp`, `ki`, `kd` motor speed PID gains. default `0.003`, `0.01`, `0.0`
+* `port_diffdrive_motor_left` Build HAT port of the left motor. default `0`
+* `port_diffdrive_motor_right` Build HAT port of the right motor. default `1`
+* `diffdrive_kp`, `diffdrive_ki`, `diffdrive_kd` speed PID gains of the wheel motors. default `0.003`, `0.01`, `0.0`
+* `gripper_kp`, `gripper_ki`, `gripper_kd` position PID gains of the gripper motor (`Gripper` only, error in revolutions). default `5.0`, `0.0`, `0.1`
+* `gripper_duration` time in seconds a gripper movement takes, `0` jumps to the target (`Gripper` only). default `2.0`
 * `msgs_loglevel` log level of the driver messages. default `1`
 * `filename_msgs_log` file for driver messages. default empty (`std::cout`)
 * `filename_serial_log` file for the raw serial communication. default empty (`std::cout`)
@@ -30,10 +32,10 @@ Set as `<param>` tags in the `<hardware>` block.
 ```xml
 <ros2_control name="MobileBase" type="system">
   <hardware>
-    <plugin>tuw_build_hat_hardware_interface/BuildHatHardwareInterface</plugin>
+    <plugin>tuw_build_hat_hardware_interface/DiffDrive</plugin>
     <param name="serial_port">/dev/ttyAMA0</param>
-    <param name="port_motor_left">0</param>
-    <param name="port_motor_right">1</param>
+    <param name="port_diffdrive_motor_left">0</param>
+    <param name="port_diffdrive_motor_right">1</param>
   </hardware>
   <joint name="right_motor_wheel_joint">
     <command_interface name="velocity" />

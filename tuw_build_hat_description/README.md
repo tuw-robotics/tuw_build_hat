@@ -9,7 +9,7 @@ Robot description (URDF/xacro) and meshes of the LEGO differential-drive vehicle
 * `body/common_properties.xacro` dimensions, masses, materials and the `box_inertia` / `surface_friction` macros
 * `body/mobile_base.xacro` links and joints: base plate, Raspberry Pi, battery, two motors with wheels (`left_motor_wheel_joint`, `right_motor_wheel_joint`) and a caster ball
 * `control/ros2_gz_control.xacro` ros2_control block with `gz_ros2_control/GazeboSimSystem` and the `gz_ros2_control` plugin, included with `setup:=gz`
-* `control/ros2_hw_control.xacro` ros2_control block with `tuw_build_hat_hardware_interface/BuildHatHardwareInterface`, included with `setup:=hw`
+* `control/ros2_hw_control.xacro` ros2_control block with `tuw_build_hat_hardware_interface/DiffDrive`, included with `setup:=hw`
 
 Both wheel joints expose a `velocity` command interface and `position` / `velocity` state interfaces.
 
@@ -25,7 +25,7 @@ xacro $(ros2 pkg prefix --share tuw_build_hat_description)/models/lego_diffdrive
   setup:=gz namespace:=r0 meshes_dir:=tuw_build_hat_description/meshes > /tmp/robot_description.urdf
 ```
 
-In simulation the `gz_ros2_control` plugin loads the controller configuration from `tuw_build_hat_bringup/config/diffdrive_controllers.yaml`.
+In simulation the `gz_ros2_control` plugin loads the controller configuration from `tuw_build_hat_bringup/config/controllers/lego_diffdrive.yaml`.
 
 ## meshes
 

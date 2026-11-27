@@ -139,6 +139,20 @@ class Device {
     static int convert_rad_to_deg(double rad);
 
     /**
+     * @brief Convert an angle in radians to revolutions (1 rev = 2*pi rad).
+     * @param rad angle in radians
+     * @return angle in revolutions, not rounded or wrapped
+     */
+    static double convert_rad_to_rev(double rad);
+
+    /**
+     * @brief Convert an angle in revolutions to radians (1 rev = 2*pi rad).
+     * @param rev angle in revolutions
+     * @return angle in radians, not rounded or wrapped
+     */
+    static double convert_rev_to_rad(double rev);
+
+    /**
      * @brief Normalize an angle in degrees into the range [-180, 179].
      * @param deg angle in degrees, any magnitude
      * @return the equivalent angle in [-180, 179]

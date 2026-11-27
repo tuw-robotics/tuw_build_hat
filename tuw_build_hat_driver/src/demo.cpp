@@ -81,21 +81,30 @@ int main(int argc, char **argv) {
     tuw_build_hat_driver::BuildHat driver;
     driver.set_device(serial_port, 115200);
     driver.set_firmware(firmware, signature);
-    driver.set_logfile_serial(filename_serial_log);
+    driver.set_logfile_serial(filename_serial_log, true, true);
     driver.set_logfile_msgs(filename_msgs_log);
     driver.set_loglevel(loglevel);
     driver.add_device(motor);
     int result = driver.init();
 
-    motor->set_target_radian_per_sec(rad_per_sec, 0.003, 0.01, 0.00);
+    motor->set_target_radian_per_sec(rad_per_sec, tuw_build_hat_driver::Motor::Parameters(0.003, 0.01, 0.00, 0.0, 2.0));
     driver.commit();
     std::this_thread::sleep_for(std::chrono::seconds(time));
-    motor->set_target_radian_per_sec(-rad_per_sec, 0.003, 0.01, 0.00);
-    driver.commit();
-    std::this_thread::sleep_for(std::chrono::seconds(time));
-    motor->set_target_radian_per_sec(0.0);
+    motor->set_target_radian_per_sec(-rad_per_sec, tuw_build_hat_driver::Motor::Parameters(0.003, 0.01, 0.00, 0.0, 2.0));
     driver.commit();
 
+    motor->set_target_radian_position(0.0);
+    driver.commit();
+
+    std::this_thread::sleep_for(std::chrono::seconds(time));
+    motor->set_target_radian_position(1.57);
+    driver.commit();
+
+    std::this_thread::sleep_for(std::chrono::seconds(time));
+    motor->set_target_radian_position(0.0);
+    driver.commit();
+
+    std::this_thread::sleep_for(std::chrono::seconds(time));
     driver.deactivate();
 
     return result;

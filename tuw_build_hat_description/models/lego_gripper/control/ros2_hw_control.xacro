@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    
+    <ros2_control name="MobileBase" type="system">    
+        <hardware>
+            <!--TODO: correct package name as soon as build hat exists in course environment-->
+            <plugin>tuw_build_hat_hardware_interface/Gripper</plugin>
+            <param name="serial_port">${serial_port}</param>
+            <param name="port_diffdrive_motor_left">0</param>
+            <param name="port_diffdrive_motor_right">1</param>
+            <param name="port_gripper_motor">2</param>
+            <param name="msgs_loglevel">0</param>
+            <param name="filename_serial_log"></param>
+            <param name="filename_msgs_log"></param>
+            <!-- wheel motors, speed control: gains (error in percent of the max speed, output PWM -1..1), the deadzone of 2 % is a default in the hardware interface -->
+            <param name="diffdrive_kp">0.003</param>
+            <param name="diffdrive_ki">0.01</param>
+            <param name="diffdrive_kd">0.0</param>
+            <!-- gripper motor, position control: gains (error in revolutions), duration of a movement in s (0 = jump to the target) -->
+            <param name="gripper_kp">5.0</param>
+            <param name="gripper_ki">0.0</param>
+            <param name="gripper_kd">0.1</param>
+            <param name="gripper_duration">2.0</param>
+            <!-- the gripper open max 0.8 but the motor must move to pi/2 which means a calse of (pi/2)/0.8 = 1.9625 -->
+            <param name="gripper_command_scale">1.9625</param>
+        </hardware>
+        <joint name="right_motor_wheel_joint">
+            <command_interface name="velocity" />
+            <state_interface name="position" />
+            <state_interface name="velocity" />
+        </joint>
+        <joint name="left_motor_wheel_joint">
+            <command_interface name="velocity" />
+            <state_interface name="position" />
+            <state_interface name="velocity" />
+        </joint>
+        <!-- control value of the gripper, 0 = open, 0.8 = closed (limits from body/gripper.xacro) -->
+        <joint name="gripper_right_joint">
+            <command_interface name="position">
+                <param name="min">${gripper_arm_lower}</param>
+                <param name="max">${gripper_arm_upper}</param>
+            </command_interface>
+            <state_interface name="position" />
+            <state_interface name="velocity" />
+        </joint>
+        <!-- mimic joint without command interface, it follows gripper_right_joint mirrored (see body/gripper.xacro) -->
+        <joint name="gripper_left_joint" mimic="true">
+            <state_interface name="position" />
+            <state_interface name="velocity" />
+        </joint>
+    </ros2_control>
+
+</robot>

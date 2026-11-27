@@ -4,16 +4,17 @@
     <ros2_control name="MobileBase" type="system">    
         <hardware>
             <!--TODO: correct package name as soon as build hat exists in course environment-->
-            <plugin>tuw_build_hat_hardware_interface/BuildHatHardwareInterface</plugin>
+            <plugin>tuw_build_hat_hardware_interface/DiffDrive</plugin>
             <param name="serial_port">${serial_port}</param>
-            <param name="port_motor_left">0</param>
-            <param name="port_motor_right">1</param>
+            <param name="port_diffdrive_motor_left">0</param>
+            <param name="port_diffdrive_motor_right">1</param>
             <param name="msgs_loglevel">0</param>
             <param name="filename_serial_log"></param>
             <param name="filename_msgs_log"></param>
-            <param name="kp">0.01</param>
-            <param name="ki">0.001</param>
-            <param name="kd">0.001</param>
+            <!-- wheel motors, speed control: gains (error in percent of the max speed, output PWM -1..1), the deadzone of 2 % is a default in the hardware interface -->
+            <param name="diffdrive_kp">0.003</param>
+            <param name="diffdrive_ki">0.01</param>
+            <param name="diffdrive_kd">0.0</param>
         </hardware>
         <joint name="right_motor_wheel_joint">
             <command_interface name="velocity" />

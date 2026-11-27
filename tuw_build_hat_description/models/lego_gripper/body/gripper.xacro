@@ -1,0 +1,120 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+    <xacro:property name="gripper_x" value="-0.088"/>
+    <xacro:property name="gripper_y" value="0.0"/>
+    <xacro:property name="gripper_z" value="-0.024"/>
+    <xacro:property name="gripper_mass" value="0.02"/>
+    <xacro:property name="lego_grid" value="0.008"/>
+    <xacro:property name="ld" value="0.008"/>
+
+    <!-- gripper arms are movable (yaw) in simulation only, the real robot has no gripper motor -->
+    <!-- revolute for simulation and real hardware, ros2_control does not accept fixed joints -->
+    <xacro:property name="gripper_arm_joint_type" value="revolute"/>
+    <xacro:property name="gripper_arm_mass" value="0.005"/>
+    <!-- opening angle of each arm at joint position 0 -->
+    <xacro:property name="gripper_arm_open_angle" value="${60 * pi/180}"/>
+    <!-- limits of the gripper control value (gripper_right_joint): 0 = open, 0.8 = closed
+         the left arm mimics the right one mirrored, so its limits are mirrored as well: [-upper, -lower] -->
+    <xacro:property name="gripper_arm_lower" value="0.0"/>
+    <xacro:property name="gripper_arm_upper" value="0.8"/>
+    <!-- max torque per arm [Nm]; ~0.6 N at the tip, enough to hold the 15 g ball without
+         squeezing it so hard that it wedges against the ground and unloads the drive wheels -->
+    <xacro:property name="gripper_arm_effort" value="0.05"/>
+
+    <!-- box with identical visual and collision geometry -->
+    <xacro:macro name="gripper_box" params="xyz size material rpy:='0 0 0'">
+        <visual>
+            <origin xyz="${xyz}" rpy="${rpy}"/>
+            <geometry>
+                <box size="${size}"/>
+            </geometry>
+            <material name="${material}"/>
+        </visual>
+        <collision>
+            <origin xyz="${xyz}" rpy="${rpy}"/>
+            <geometry>
+                <box size="${size}"/>
+            </geometry>
+        </collision>
+    </xacro:macro>
+
+    <!-- a revolute child link needs an inertial, otherwise gazebo drops the link and its joint -->
+    <xacro:macro name="gripper_arm_physics">
+        <inertial>
+            <origin xyz="${(9 * ld - ld)/2} 0 0" rpy="0 0 0"/>
+            <mass value="${gripper_arm_mass}"/>
+            <xacro:box_inertia mass="${gripper_arm_mass}" length="${9*ld}" width="${ld}" height="${ld}"/>
+        </inertial>
+    </xacro:macro>
+
+    <!-- reflect = -1 (right, control value) uses the limits, reflect = 1 (left) the mirrored limits -->
+    <xacro:macro name="gripper_arm_limits" params="reflect">
+        <axis xyz="0 0 1"/>
+        <xacro:if value="${reflect == -1}">
+            <limit lower="${gripper_arm_lower}" upper="${gripper_arm_upper}" effort="${gripper_arm_effort}" velocity="2.0"/>
+        </xacro:if>
+        <xacro:unless value="${reflect == -1}">
+            <limit lower="${-gripper_arm_upper}" upper="${-gripper_arm_lower}" effort="${gripper_arm_effort}" velocity="2.0"/>
+        </xacro:unless>
+        <dynamics damping="0.01" friction="0.0"/>
+    </xacro:macro>
+
+    <joint name="gripper_joint" type="fixed">
+        <origin 
+            xyz="${gripper_x} ${gripper_y} ${gripper_z}" 
+            rpy="0 0 ${pi}"/>
+        <parent link="plate_link"/>
+        <child link="gripper"/>
+    </joint>
+
+    <link name="gripper">
+        <xacro:property name="gripper_base_length" value="${lego_grid*3}"/>
+        <xacro:property name="gripper_base_width" value="${lego_grid}"/>
+        <xacro:property name="gripper_base_height" value="${lego_grid}"/>
+        <xacro:gripper_box xyz="0 0 ${lego_grid}" rpy="0 0 ${pi/2}" size="${gripper_base_length} ${gripper_base_width} ${gripper_base_height}" material="green"/>
+        <xacro:gripper_box xyz="0 0 -${lego_grid}" rpy="0 0 ${pi/2}" size="${gripper_base_length} ${gripper_base_width} ${gripper_base_height}" material="green"/>
+
+    </link>
+
+    <!-- one gripper arm incl. tip; reflect = 1 for left, -1 for right -->
+    <xacro:macro name="gripper_arm" params="prefix reflect">
+        <joint name="gripper_${prefix}_joint" type="${gripper_arm_joint_type}">
+            <origin
+                xyz="0 ${reflect * lego_grid} 0"
+                rpy="0 0 ${reflect * gripper_arm_open_angle}"/>
+            <parent link="gripper"/>
+            <child link="gripper_${prefix}"/>
+            <xacro:if value="${gripper_arm_joint_type == 'revolute'}">
+                <xacro:gripper_arm_limits reflect="${reflect}"/>
+                <!-- the left arm follows the right arm mirrored, so the gripper has one control value (like the real robot) -->
+                <xacro:if value="${prefix == 'left'}">
+                    <mimic joint="gripper_right_joint" multiplier="-1" offset="0"/>
+                </xacro:if>
+            </xacro:if>
+        </joint>
+
+        <link name="gripper_${prefix}">
+            <xacro:gripper_arm_physics/>
+            <xacro:gripper_box xyz="${(9 * ld - ld)/2} 0 0" size="${9*ld} ${ld} ${ld}" material="blue"/>
+        </link>
+
+        <joint name="gripper_${prefix}_tip_joint" type="fixed">
+            <origin
+                xyz="${8*ld} 0 0"
+                rpy="0 0 ${-reflect * atan2(4, 3)}"/>
+            <parent link="gripper_${prefix}"/>
+            <child link="gripper_${prefix}_tip"/>
+        </joint>
+
+        <link name="gripper_${prefix}_tip">
+            <xacro:gripper_box xyz="${(4 * ld - ld)/2} 0 ${ld}" size="${4*ld} ${ld} ${ld}" material="blue"/>
+            <xacro:gripper_box xyz="${(4 * ld - ld)/2} 0 -${ld}" size="${4*ld} ${ld} ${ld}" material="blue"/>
+        </link>
+    </xacro:macro>
+
+    <xacro:gripper_arm prefix="left"  reflect="1"/>
+    <xacro:gripper_arm prefix="right" reflect="-1"/>
+
+
+</robot>

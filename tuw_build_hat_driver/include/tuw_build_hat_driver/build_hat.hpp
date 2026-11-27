@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <fstream>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -69,9 +70,17 @@ class BuildHat {
 
     /**
      * @brief Enable or disable logging of the raw serial communication to a file.
+     *
+     * The file is opened in append mode and a "--- <date time> ---" separator line is written
+     * on open. Any previously opened serial log is closed first. Sent commands are logged with
+     * a "TX: " prefix, received lines with an "RX: " prefix; raw chunks read via serial_read()
+     * are logged as-is without a prefix.
+     *
      * @param logfile path to the log file, or empty to disable logging
+     * @param log_tx on true, commands sent to the Build HAT are logged
+     * @param log_rx on true, data received from the Build HAT is logged
      */
-    void set_logfile_serial(const std::string &logfile);
+    void set_logfile_serial(const std::string &logfile, bool log_tx = true, bool log_rx = true);
 
     /**
      * @brief Enable or disable logging of driver messages to a file.
@@ -202,7 +211,11 @@ class BuildHat {
     std::string path_to_signature_;   ///< path to the signature binary, set via set_firmware()
     LogLevel loglevel_;                ///< minimum severity level logged by msg(), set via set_loglevel()
     std::ofstream serial_log_;        ///< if open, the raw serial communication is logged here
+    bool log_rx_;                     ///< on true it logs received msgs to the serial_log_
+    bool log_tx_;                     ///< on true it logs sent msgs to the serial_log_
     std::ofstream msg_log_;           ///< if open, driver messages are logged here instead of std::cout/std::cerr
+    std::mutex serial_log_mutex_;     ///< guards serial_log_, written by the caller's thread (TX) and the read thread (RX)
+    std::mutex msg_log_mutex_;        ///< guards msg_log_, msg() can be called from the caller's thread and the read thread
 
     boost::asio::io_context io_context_;               ///< io_context backing the serial port
     std::unique_ptr<boost::asio::serial_port> serial_;  ///< the open serial connection to the Build HAT, null until init()

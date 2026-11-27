@@ -1,0 +1,208 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <link name="base_link" />
+    <link name="center_link">
+        <inertial name="center_link_inertia">
+            <mass value="0.0" />
+            <inertia ixx="0.0" iyy="0.0" izz="0.0"
+                     ixy="0.0" ixz="0.0" iyz="0.0" />
+        </inertial>
+    </link>
+
+
+    <link name="plate_link">
+        <visual>
+            <geometry>
+                <!--The base plate mesh is 7MB - we could save on ressources by just using a featureless plate instead-->
+                <mesh filename="package://${pkg_prefix}_description/meshes/lego/plate_11x19x1.dae" scale="1 1 1" />
+                <!--<box size="${plate_width} ${plate_length} ${plate_height}" />--> <!-- Width and length flipped here? -->
+            </geometry>
+            <origin xyz="0 0 ${plate_height / 2.0}" rpy="0 0 ${pi / 2.0}" />
+            <material name="blue" />
+        </visual>
+        <collision>
+            <geometry>
+                <box size="${plate_length} ${plate_width} ${plate_height}" />
+            </geometry>
+        </collision>
+        <inertial name="plate_link_inertia">
+            <mass value="${plate_mass}" />
+            <xacro:box_inertia mass="${plate_mass}" length="${plate_length}" width="${plate_width}" height="${plate_height}" />
+            <origin xyz="0 0 ${plate_height / 2.0}" />
+        </inertial>
+    </link>
+
+    <link name="pi_link">
+        <visual>
+            <geometry>
+                <box size="${pi_length} ${pi_width} ${pi_height}" />
+            </geometry>
+            <material name="${color}" />
+        </visual>
+        <collision>
+            <geometry>
+                <box size="${pi_length} ${pi_width} ${pi_height}" />
+            </geometry>
+        </collision>
+        <inertial name="pi_link_inertia">
+            <mass value="${pi_mass}" />
+            <xacro:box_inertia mass="${pi_mass}" length="${pi_length}" width="${pi_width}" height="${pi_height}" />
+        </inertial>
+    </link>
+
+    <link name="battery_link">
+        <visual>
+            <geometry>
+                <box size="${battery_length} ${battery_width} ${battery_height}" />
+            </geometry>
+            <material name="${color}" />
+        </visual>
+        <collision>
+            <geometry>
+                <box size="${battery_length} ${battery_width} ${battery_height}" />
+            </geometry>
+        </collision>
+        <inertial name="battery_link_inertia">
+            <mass value="${battery_mass}" />
+            <xacro:box_inertia mass="${battery_mass}" length="${battery_length}" width="${battery_width}" height="${battery_height}" />
+        </inertial>
+    </link>
+
+    <link name="caster_housing_link">
+        <visual>
+            <geometry>
+                <box size="${wheel_radius} ${wheel_radius * 1.5} ${wheel_radius}" />
+            </geometry>
+            <material name="sky_blue" />
+            <origin xyz="0 0 -${wheel_radius/2.0}" rpy="0 0 0" />
+        </visual>
+    </link>
+
+    <link name="caster_wheel_link">
+        <visual>
+            <geometry>
+                <sphere radius="${caster_radius}" />
+            </geometry>
+            <material name="grey" />
+        </visual>
+        <collision>
+            <geometry>
+                <sphere radius="${caster_radius}" />
+            </geometry>
+        </collision>
+        <inertial name="caster_wheel_link_inertia">
+            <mass value="${caster_mass}" />
+            <inertia
+                ixx="${2.0/5.0 * caster_mass * caster_radius*caster_radius}"
+                iyy="${2.0/5.0 * caster_mass * caster_radius*caster_radius}"
+                izz="${2.0/5.0 * caster_mass * caster_radius*caster_radius}"
+                ixy="0.0" ixz="0.0" iyz="0.0" />
+        </inertial>
+    </link>
+    <xacro:surface_friction link="caster_wheel_link" mu1="0.0001" mu2="0.0001" />
+
+    <xacro:macro name="wheel_assembly" params="prefix mirror_wheel">
+        <link name="${prefix}_motor_link">
+            <visual>
+                <geometry>
+                    <mesh filename="package://${pkg_prefix}_description/meshes/lego/medium_motor.dae" scale="1 1 1" />
+                </geometry>
+                <!--<material name="sky_blue" />-->
+            </visual>
+            <collision>
+                <geometry>
+                    <box size="${motor_length} ${motor_width} ${motor_height}" />
+                </geometry>
+            </collision>
+            <inertial name="${prefix}_motor_link_inertia">
+                <mass value="${motor_mass}" />
+                <xacro:box_inertia mass="${motor_mass}" length="${motor_length}" width="${motor_width}" height="${motor_height}" />
+            </inertial>
+        </link>
+
+        <link name="${prefix}_wheel_link">
+            <visual>
+                <geometry>
+                    <mesh filename="package://${pkg_prefix}_description/meshes/lego/wheel.dae" scale="1 1 1" />
+                </geometry>
+            </visual>
+            <collision>
+                <geometry>
+                    <cylinder radius="${wheel_radius}" length="${wheel_length}" />
+                </geometry>
+            </collision>
+            <inertial name="${prefix}_wheel_link_inertia">
+                <mass value="${wheel_mass}" />
+                <inertia
+                    ixx="${wheel_mass / 12.0 * (3*wheel_radius*wheel_radius + wheel_length*wheel_length)}"
+                    iyy="${wheel_mass / 12.0 * (3*wheel_radius*wheel_radius + wheel_length*wheel_length)}"
+                    izz="${wheel_mass / 2.0  * wheel_radius*wheel_radius}"
+                    ixy="0.0" ixz="0.0" iyz="0.0" />
+            </inertial>
+        </link>
+        <xacro:surface_friction link="${prefix}_wheel_link" mu1="1.3" mu2="1.3" />
+
+        <joint name="${prefix}_motor_wheel_joint" type="continuous">
+            <parent link="${prefix}_motor_link" />
+            <child link="${prefix}_wheel_link" />
+            <origin xyz="${motor_wheel_offset_x} -${motor_width / 2.0 + motor_wheel_offset_y} 0" rpy="${pi / 2.0} 0 ${mirror_wheel*pi}" />
+            <!-- reversed because of the 180 deg turn, positive speed drives +x of base_link -->
+            <axis xyz="0 0 -1" />
+        </joint>
+    </xacro:macro>
+    
+    <!-- names swapped because of the 180 deg turn in center_joint, left is +y of base_link -->
+    <xacro:wheel_assembly prefix="left"  mirror_wheel="1" />
+    <xacro:wheel_assembly prefix="right" mirror_wheel="0" />
+
+    <joint name="center_joint" type="fixed">
+        <parent link="base_link" />
+        <child link="center_link" />
+        <!-- body is turned by 180 deg, the gripper side is the front (+x of base_link) -->
+        <origin xyz="0 0 ${wheel_radius}" rpy="0 0 ${pi}"/>
+    </joint>
+
+    <joint name="center_plate_joint" type="fixed">
+        <parent link="center_link" />
+        <child link="plate_link" />
+        <origin xyz="${plate_offset_x} 0 ${plate_offset_z}" rpy="0 0 0"/>
+    </joint>
+
+    <joint name="plate_pi_joint" type="fixed">
+        <parent link="plate_link" />
+        <child link="pi_link" />
+        <origin xyz="${(plate_length - pi_length)/2.0} 0 ${plate_height + pi_height/2.0}" rpy="0 0 0"/>
+    </joint>
+
+    <joint name="plate_battery_joint" type="fixed">
+        <parent link="plate_link" />
+        <child link="battery_link" />
+        <origin xyz="${(plate_length/2.0 - pi_length) - (battery_length/2.0) - 0.008} 0 ${plate_height + battery_height/2.0}" rpy="0 0 0"/>
+    </joint>
+
+    <joint name="center_left_motor_joint" type="fixed">
+        <parent link="center_link" />
+        <child link="left_motor_link" />
+        <origin xyz="${motor_wheel_offset_x} ${-(motor_spacing - motor_width) / 2.0} -${motor_wheel_offset_z}" rpy="0 ${pi} 0" />
+    </joint>
+
+    <joint name="center_right_motor_joint" type="fixed">
+        <parent link="center_link" />
+        <child link="right_motor_link" />
+        <origin xyz="${motor_wheel_offset_x} ${(motor_spacing - motor_width) / 2.0} -${motor_wheel_offset_z}" rpy="${pi} ${pi} 0" />
+    </joint>
+
+    <joint name="plate_caster_housing_joint" type="fixed">
+        <parent link="plate_link" />
+        <child link="caster_housing_link" />
+        <origin xyz="${-plate_offset_x + caster_wheel_offset} 0 -${motor_wheel_offset_z}" rpy="0 0 0" />
+    </joint>
+
+    <joint name="center_caster_wheel_joint" type="fixed">
+        <parent link="center_link" />
+        <child link="caster_wheel_link" />
+        <origin xyz="${caster_wheel_offset} 0 ${-wheel_radius / 2.0 - 0.008}" rpy="0 0 0" />
+    </joint>
+    
+</robot>

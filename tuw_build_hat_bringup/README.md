@@ -51,5 +51,5 @@ A tmux setup which starts all of this at once is described in the [repository RE
 
 ## config
 
-* `diffdrive_controllers.yaml` controller manager and controller parameters (wheel separation `0.112 m`, wheel radius `0.028 m`, velocity limits), shared by simulation and hardware. In simulation the `gz_ros2_control` plugin loads it via `$(find tuw_build_hat_bringup)` in `tuw_build_hat_description/models/lego_diffdrive/control/ros2_gz_control.xacro`
+* `controllers/lego_diffdrive.yaml` controller manager and controller parameters (wheel separation `0.112 m`, wheel radius `0.028 m`, velocity limits), shared by simulation and hardware. In simulation the `gz_ros2_control` plugin loads it via `$(find tuw_build_hat_bringup)` in `tuw_build_hat_description/models/lego_diffdrive/control/ros2_gz_control.xacro`
 * `r0.rviz` rviz configuration for `entity_name:=r0`

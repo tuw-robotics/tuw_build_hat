@@ -11,6 +11,8 @@
 #include <sstream>
 #include <thread>
 
+#include <boost/algorithm/string/replace.hpp>
+
 namespace tuw_build_hat_driver {
 
 static std::string current_datetime_string() {
@@ -50,31 +52,47 @@ void BuildHat::remove_device(unsigned int port) {
     });
 }
 
-void BuildHat::set_logfile_serial(const std::string &logfile) {
-    if (serial_log_.is_open()) {
-        serial_log_.close();
-    }
-    if (!logfile.empty()) {
-        serial_log_.open(logfile, std::ios::app);
-        if (!serial_log_.is_open()) {
-            msg(LogLevel::ERROR, "Could not open serial log file: %s", logfile.c_str());
-        } else {
-            serial_log_ << "--- " << current_datetime_string() << " ---" << std::endl;
+void BuildHat::set_logfile_serial(const std::string &logfile, bool log_tx, bool log_rx) {
+    bool open_failed = false;
+    {
+        std::lock_guard<std::mutex> lock(serial_log_mutex_);
+        log_tx_ = log_tx;
+        log_rx_ = log_rx;
+        if (serial_log_.is_open()) {
+            serial_log_.close();
         }
+        if (!logfile.empty()) {
+            serial_log_.open(logfile, std::ios::app);
+            if (!serial_log_.is_open()) {
+                open_failed = true;
+            } else {
+                serial_log_ << "--- " << current_datetime_string() << " ---" << std::endl;
+            }
+        }
+    }
+    if (open_failed) {
+        msg(LogLevel::ERROR, "Could not open serial log file: %s", logfile.c_str());
     }
 }
 
 void BuildHat::set_logfile_msgs(const std::string &msgfile) {
-    if (msg_log_.is_open()) {
-        msg_log_.close();
-    }
-    if (!msgfile.empty()) {
-        msg_log_.open(msgfile, std::ios::app);
-        if (!msg_log_.is_open()) {
-            msg(LogLevel::ERROR, "Could not open msgs log file: %s", msgfile.c_str());
-        } else {
-            msg_log_ << "--- " << current_datetime_string() << " ---" << std::endl;
+    bool open_failed = false;
+    {
+        std::lock_guard<std::mutex> lock(msg_log_mutex_);
+        if (msg_log_.is_open()) {
+            msg_log_.close();
         }
+        if (!msgfile.empty()) {
+            msg_log_.open(msgfile, std::ios::app);
+            if (!msg_log_.is_open()) {
+                open_failed = true;
+            } else {
+                msg_log_ << "--- " << current_datetime_string() << " ---" << std::endl;
+            }
+        }
+    }
+    if (open_failed) {
+        msg(LogLevel::ERROR, "Could not open msgs log file: %s", msgfile.c_str());
     }
 }
 void BuildHat::set_loglevel(LogLevel loglevel) {
@@ -187,8 +205,11 @@ int BuildHat::deactivate() {
         serial_.reset();
     }
 
-    if (serial_log_.is_open()) {
-        serial_log_.close();
+    {
+        std::lock_guard<std::mutex> lock(serial_log_mutex_);
+        if (serial_log_.is_open()) {
+            serial_log_.close();
+        }
     }
     return SUCCESS;
 }
@@ -242,16 +263,24 @@ void BuildHat::upload_firmware() {
 void BuildHat::serial_write(const std::string &message) {
     boost::asio::write(*serial_, boost::asio::buffer(message));
 
-    if (serial_log_.is_open()) {
-        serial_log_ << "TX: " << message << std::endl;
+    std::lock_guard<std::mutex> lock(serial_log_mutex_);
+    if (serial_log_.is_open() && log_tx_) {
+        // A buffer can hold several commands, each terminated by '\r'. Written raw, a '\r' in the
+        // middle of the line makes viewers jump back to the line start and overwrite the text.
+        std::string printable = message;
+        boost::replace_all(printable, "\r", "\\r");
+        serial_log_ << "TX: " << printable << std::endl;
     }
 }
 
 std::size_t BuildHat::serial_read(std::vector<char> &buffer, boost::system::error_code &error) {
     std::size_t bytes_read = serial_->read_some(boost::asio::buffer(buffer), error);
 
-    if (serial_log_.is_open()) {
-        serial_log_ << std::string(buffer.data(), bytes_read) << std::endl;
+    {
+        std::lock_guard<std::mutex> lock(serial_log_mutex_);
+        if (serial_log_.is_open() && log_rx_) {
+            serial_log_ << std::string(buffer.data(), bytes_read) << std::endl;
+        }
     }
 
     return bytes_read;
@@ -263,8 +292,11 @@ std::string BuildHat::serial_read_line(boost::system::error_code &error) {
     std::string line;
     std::getline(is, line);
 
-    if (serial_log_.is_open()) {
-        serial_log_ << "RX: " << line << std::endl;
+    {
+        std::lock_guard<std::mutex> lock(serial_log_mutex_);
+        if (serial_log_.is_open() && log_rx_) {
+            serial_log_ << "RX: " << line << std::endl;
+        }
     }
 
     return line;
@@ -308,6 +340,7 @@ void BuildHat::msg(LogLevel level, const char *format, ...) {
         if (level == LogLevel::ERROR) {
             std::cerr << buffer << std::endl;
         } else {
+            std::lock_guard<std::mutex> lock(msg_log_mutex_);
             if (msg_log_.is_open()) {
                 msg_log_ << buffer << std::endl;
             } else {

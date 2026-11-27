@@ -1,0 +1,70 @@
+# instructions for bridge-plugin between gazebo and ros2_control
+/**/gz_ros_control:
+  ros__parameters:
+    hold_joints: true
+    position_proportional_gain: 0.1
+
+# from now on: everything relevant for real and simulated robot
+/**/controller_manager:
+  ros__parameters:
+    update_rate: 20
+    # ros2_control would deactivate the gripper_controller as soon as the measured gripper position
+    # leaves the command range (a position loop overshoots a little). The real hardware interface
+    # (Gripper) clamps the gripper command to its min/max itself, gazebo limits the joint physically.
+    enforce_command_limits: false
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    diff_drive_controller:
+      type: diff_drive_controller/DiffDriveController
+
+    gripper_controller:
+      type: forward_command_controller/ForwardCommandController
+
+/**/gripper_controller:
+  ros__parameters:
+    # one control value (0 = open, 0.8 = closed), gripper_left_joint mimics gripper_right_joint (see gripper.xacro)
+    joints: ["gripper_right_joint"]
+    interface_name: position
+
+/**/joint_state_broadcaster:
+  ros__parameters:
+    update_rate: 10
+
+/**/diff_drive_controller:
+  ros__parameters:
+    left_wheel_names: ["left_motor_wheel_joint"]
+    right_wheel_names: ["right_motor_wheel_joint"]
+
+    wheel_separation: 0.13
+    wheel_radius: 0.028
+
+    # tf is already separated per robot by the /<ns>/tf topic --> no "<ns>/" prefix on the frame names
+    tf_frame_prefix_enable: false
+    odom_frame_id: "odom"
+    base_frame_id: "base_link"
+
+    pose_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+    twist_covariance_diagonal: [0.001, 0.001, 0.001, 0.001, 0.001, 0.01]
+
+    enable_odom_tf: true
+
+    linear.x.max_velocity:  0.5
+    linear.x.min_velocity: -0.5
+    linear.x.max_acceleration: 1.0
+    linear.x.max_deceleration: -1.0
+    linear.x.max_acceleration_reverse: -1.0
+    linear.x.max_deceleration_reverse: 1.0
+    linear.x.max_jerk: .NAN
+    linear.x.min_jerk: .NAN
+
+
+    angular.z.max_velocity:  3.14
+    angular.z.min_velocity: -3.14
+    angular.z.max_acceleration: 6.28
+    angular.z.max_deceleration: -6.28
+    angular.z.max_acceleration_reverse: -6.28
+    angular.z.max_deceleration_reverse: 6.28
+    angular.z.max_jerk: .NAN
+    angular.z.min_jerk: .NAN

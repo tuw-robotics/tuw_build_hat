@@ -1,4 +1,5 @@
 import os
+import getpass
 
 from ament_index_python.packages import get_package_share_path
 from launch import LaunchDescription
@@ -17,8 +18,6 @@ def generate_launch_description():
     path_bringup = get_package_share_path(f'{pkg_prefix}_bringup')
     tmp_folder = os.path.join('/tmp', getpass.getuser())
     os.makedirs(tmp_folder, exist_ok=True)
-    
-    robot_controllers = os.path.join(path_bringup, 'config', 'diffdrive_controllers.yaml')
 
 
     setup_arg = DeclareLaunchArgument(
@@ -42,11 +41,27 @@ def generate_launch_description():
         default_value='true',
         description='on true it launches rviz')
 
+    model_arg = DeclareLaunchArgument(
+        'model',
+        default_value='lego_diffdrive',
+        description=f'robot model folder in {pkg_prefix}_description/models (options: lego_diffdrive, lego_gripper)')
+
     def setup_switch(context):
         setup = context.launch_configurations['setup']
         entity_name = context.launch_configurations['entity_name']
         serial_port = context.launch_configurations['serial_port']
+        model = context.launch_configurations['model']
         launch_descriptions = LaunchDescription()
+
+        xacro_path = os.path.join(path_description, 'models', model, 'main.xacro')
+        if not os.path.isfile(xacro_path):
+            get_logger().error(f"model \"{model}\" not found ({xacro_path})")
+            exit(1)
+
+        robot_controllers = os.path.join(path_bringup, 'config', 'controllers', f'{model}.yaml')
+        if not os.path.isfile(robot_controllers):
+            get_logger().error(f"controller config for model \"{model}\" not found ({robot_controllers})")
+            exit(1)
 
         if setup == "":
             get_logger().error("No setup-argument specified! (use \"setup:=[gz|hw]\")")
@@ -54,13 +69,17 @@ def generate_launch_description():
         if setup not in ['gz', 'hw']:
             get_logger().error(f"setup \"{setup}\" unknown setup (choose from gz or hw)")
             exit(1)
-        
+
+        # simulation time only with gazebo (it publishes /clock), real hardware uses the system time
+        use_sim_time = (setup == 'gz')
+        use_sim_time_str = 'true' if use_sim_time else 'false'
+        launch_descriptions.add_action(SetLaunchConfiguration('use_sim_time', use_sim_time_str))
+
         rviz_config_path = os.path.join(path_bringup, 'config', f'{entity_name}.rviz')
         rviz_config_path_config = SetLaunchConfiguration('rviz_config_path', rviz_config_path)
 
         launch_descriptions.add_action(rviz_config_path_config)
-        
-        xacro_path = os.path.join(path_description, 'models', 'lego_diffdrive', 'main.xacro')
+
         sdf_content = Command(['xacro ', str(xacro_path),
                      ' namespace:=', entity_name,
                      ' serial_port:=', serial_port,
@@ -76,7 +95,7 @@ def generate_launch_description():
             package="robot_state_publisher",
             executable="robot_state_publisher",
             parameters=[{'robot_description': robot_description},
-                        {'use_sim_time': True}],
+                        {'use_sim_time': use_sim_time}],
         )
         launch_descriptions.add_action(robot_state_publisher_node)
 
@@ -96,28 +115,39 @@ def generate_launch_description():
             control_manager_node = Node(
                 package="controller_manager",
                 executable="ros2_control_node",
-                parameters=[robot_controllers],
+                parameters=[robot_controllers, {'use_sim_time': use_sim_time}],
             )
             launch_descriptions.add_action(control_manager_node)
 
         diff_drive_controller_spawner = Node(
             package="controller_manager",
             executable="spawner",
+            # "--controller-ros-args=<value>" with "=": a separate value starting with "-p" would be taken
+            # as the spawner's own -p (--param-file) option and the spawner fails
             arguments=["diff_drive_controller", "--param-file", robot_controllers,
-                    "--controller-ros-args",
-                    "-r /diff_drive_controller/cmd_vel:=cmd_vel -p use_sim_time:=true"],
+                    f"--controller-ros-args=-r /diff_drive_controller/cmd_vel:=cmd_vel -p use_sim_time:={use_sim_time_str}"],
             parameters=[],
         )
         joint_state_broadcaster_spawner = Node(
             package="controller_manager",
             executable="spawner",
             arguments=["joint_state_broadcaster", "--param-file", robot_controllers,
-                    "--controller-ros-args",
-                    "-r /diff_drive_controller/cmd_vel:=cmd_vel -p use_sim_time:=true"], # this fails when leaving out the remap (???)
+                    f"--controller-ros-args=-p use_sim_time:={use_sim_time_str}"],
             parameters=[],
         )
         launch_descriptions.add_action(diff_drive_controller_spawner)
         launch_descriptions.add_action(joint_state_broadcaster_spawner)
+
+        if model == 'lego_gripper':
+            # gripper command: /gripper_controller/commands (std_msgs/Float64MultiArray, [opening] in rad, 0 = open, 0.8 = closed)
+            gripper_controller_spawner = Node(
+                package="controller_manager",
+                executable="spawner",
+                arguments=["gripper_controller", "--param-file", robot_controllers,
+                        f"--controller-ros-args=-p use_sim_time:={use_sim_time_str}"],
+                parameters=[],
+            )
+            launch_descriptions.add_action(gripper_controller_spawner)
 
 
 
@@ -131,6 +161,7 @@ def generate_launch_description():
         executable="rviz2",
         name="rviz2",
         arguments=["-d", LaunchConfiguration('rviz_config_path')],
+        parameters=[{'use_sim_time': ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool)}],
         condition=IfCondition(LaunchConfiguration('rviz_launch')),
     )
  
@@ -139,6 +170,7 @@ def generate_launch_description():
         entity_name_arg,
         serial_port_arg,
         rviz_launch_arg,
+        model_arg,
         setup_switch_func,
         rviz_node,
     ])
