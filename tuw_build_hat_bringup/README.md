@@ -26,7 +26,7 @@ Generates the robot description of the model and starts:
 * `model` robot model folder in `tuw_build_hat_description/models`, also selects the controller configuration. default `diffdrive`
 * `entity_name` robot name, also selects the rviz config `config/<entity_name>.rviz`. default `r0`
 * `serial_port` serial port of the Build HAT, only used with `setup:=hw`. default `/dev/ttyUSB0`
-* `rviz_launch` launches rviz on `true`. default `true`
+* `launch_rviz` launches rviz on `true`. default `true`
 * `x`, `y`, `z`, `R`, `P`, `Y` spawn pose, only used with `setup:=gz` (passed on to `ros_gz_sim gz_spawn_model.launch.py`)
 
 The generated description is also written to `/tmp/<user>/robot_description.urdf` for debugging.
@@ -42,7 +42,7 @@ ros2 run ros_gz_bridge parameter_bridge /clock@rosgraph_msgs/msg/Clock[gz.msgs.C
 ros2 launch tuw_build_hat_bringup vehicle.launch.py setup:=gz model:=diffdrive_with_gripper x:=0.0 y:=0.0 Y:=0.0
 
 # real robot (Build HAT on the Pi's UART, headless Pi without rviz)
-ros2 launch tuw_build_hat_bringup vehicle.launch.py setup:=hw model:=diffdrive_with_gripper serial_port:=/dev/ttyAMA0 rviz_launch:=false
+ros2 launch tuw_build_hat_bringup vehicle.launch.py setup:=hw model:=diffdrive_with_gripper serial_port:=/dev/ttyAMA0 launch_rviz:=false
 
 # drive the vehicle
 ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p stamped:=true

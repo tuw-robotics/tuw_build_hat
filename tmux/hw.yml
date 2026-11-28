@@ -15,7 +15,7 @@ windows:
       panes:
         - robot:
           - printf '\033]2;%s\033\\' 'robot'
-          - ros2 launch tuw_build_hat_bringup vehicle.launch.py model:=<%= model %> setup:=hw serial_port:=<%= port %> rviz_launch:=true
+          - ros2 launch tuw_build_hat_bringup vehicle.launch.py model:=<%= model %> setup:=hw serial_port:=<%= port %> launch_rviz:=true
         - teleop_input:
           - printf '\033]2;%s\033\\' 'teleop_input'
           - # ros2 run tuw_gamepad gamepad_node --ros-args -p use_stamped_velocity:=true -p scale_linear:=0.5 -p scale_angular:=3.14 -p debug:=true

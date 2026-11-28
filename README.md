@@ -34,7 +34,7 @@ ros2 launch tuw_build_hat_bringup vehicle.launch.py setup:=<gz|hw> model:=<diffd
 * `setup` (required) `gz` spawns the vehicle into a running Gazebo world, `hw` loads the Build HAT hardware interface
 * `model` robot model folder in `tuw_build_hat_description/models`, also selects the controller configuration. default `diffdrive`
 * `serial_port` serial port of the Build HAT (`hw` only). default `/dev/ttyUSB0`
-* `rviz_launch` on true it starts rviz2. default `true`
+* `launch_rviz` on true it starts rviz2. default `true`
 
 `use_sim_time` is set by the setup: `true` with Gazebo, `false` on the real hardware.
 
@@ -102,7 +102,7 @@ tmuxinator start -p tmux/hw.yml port=/dev/ttyUSB0 model=diffdrive_with_gripper  
 
 
 * `port` serial port of the Build HAT, default `/dev/ttyAMA0` (the Pi's built-in UART); with a USB-UART adapter on a desktop PC use `/dev/ttyUSB0`
-* rviz2 is started as well (`rviz_launch:=true`); on a headless Pi set it to `false` in `tmux/hw.yml` and start rviz2 on your desktop instead
+* rviz2 is started as well (`launch_rviz:=true`); on a headless Pi set it to `false` in `tmux/hw.yml` and start rviz2 on your desktop instead
 
 `teleop_twist_keyboard` only reads keys from the terminal that owns it, so keep the focus in the `teleop_input` pane while driving. To use a gamepad instead, comment the keyboard line in `tmux/hw.yml` and enable the prepared line above it:
 

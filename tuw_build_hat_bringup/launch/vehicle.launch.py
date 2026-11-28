@@ -36,8 +36,8 @@ def generate_launch_description():
         description=('Top-level namespace. The value will be used to replace the '
                         '<robot_namespace> keyword on the rviz config file.'))
 
-    rviz_launch_arg = DeclareLaunchArgument(
-        'rviz_launch',
+    launch_rviz_arg = DeclareLaunchArgument(
+        'launch_rviz',
         default_value='true',
         description='on true it launches rviz')
 
@@ -162,14 +162,14 @@ def generate_launch_description():
         name="rviz2",
         arguments=["-d", LaunchConfiguration('rviz_config_path')],
         parameters=[{'use_sim_time': ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool)}],
-        condition=IfCondition(LaunchConfiguration('rviz_launch')),
+        condition=IfCondition(LaunchConfiguration('launch_rviz')),
     )
  
     return LaunchDescription([
         setup_arg,
         entity_name_arg,
         serial_port_arg,
-        rviz_launch_arg,
+        launch_rviz_arg,
         model_arg,
         setup_switch_func,
         rviz_node,
