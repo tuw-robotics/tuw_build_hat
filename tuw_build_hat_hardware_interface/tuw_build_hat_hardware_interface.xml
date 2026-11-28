@@ -13,7 +13,7 @@
                type="tuw_build_hat_hardware_interface::DiffDriveWithGripper"
                base_class_type="hardware_interface::SystemInterface">
                <description>
-                Hardware interface for a Build HAT with a gripper
+                Hardware interface for a Build HAT with two motors and a gripper
                </description>
         </class>
     </library>

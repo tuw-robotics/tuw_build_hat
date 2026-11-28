@@ -19,4 +19,6 @@ windows:
         - teleop_input:
           - printf '\033]2;%s\033\\' 'teleop_input'
           - # ros2 run tuw_gamepad gamepad_node --ros-args -p use_stamped_velocity:=true -p scale_linear:=0.5 -p scale_angular:=3.14 -p debug:=true
-          - ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p stamped:=true
+          - 'history -s "ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p stamped:=true"'
+          - 'history -s "ros2 topic pub --once /gripper_controller/commands std_msgs/msg/Float64MultiArray ''{data: [0.8]}''  # close gripper"'
+          - 'history -s "ros2 topic pub --once /gripper_controller/commands std_msgs/msg/Float64MultiArray ''{data: [0.0]}''  # open gripper"'
