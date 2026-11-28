@@ -75,7 +75,7 @@ def generate_launch_description():
         use_sim_time_str = 'true' if use_sim_time else 'false'
         launch_descriptions.add_action(SetLaunchConfiguration('use_sim_time', use_sim_time_str))
 
-        rviz_config_path = os.path.join(path_bringup, 'config', f'{entity_name}.rviz')
+        rviz_config_path = os.path.join(path_bringup, 'config', 'rviz', f'{entity_name}.rviz')
         rviz_config_path_config = SetLaunchConfiguration('rviz_config_path', rviz_config_path)
 
         launch_descriptions.add_action(rviz_config_path_config)
